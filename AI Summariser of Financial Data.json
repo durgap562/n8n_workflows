@@ -1,0 +1,203 @@
+{
+  "name": "AI Summariser of Financial Data",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        3232,
+        1280
+      ],
+      "id": "3409d38d-a7ca-47ad-82f8-088e0a301e2c",
+      "name": "When clicking ‘Execute workflow’"
+    },
+    {
+      "parameters": {
+        "operation": "search",
+        "base": {
+          "__rl": true,
+          "value": "appgNfdjHTtTIbyC9",
+          "mode": "list",
+          "cachedResultName": "DP room",
+          "cachedResultUrl": "https://airtable.com/appgNfdjHTtTIbyC9"
+        },
+        "table": {
+          "__rl": true,
+          "value": "tblwBKxESVZ5ms1xQ",
+          "mode": "list",
+          "cachedResultName": "Project Financials",
+          "cachedResultUrl": "https://airtable.com/appgNfdjHTtTIbyC9/tblwBKxESVZ5ms1xQ"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.1,
+      "position": [
+        3456,
+        1280
+      ],
+      "id": "80965a3b-bb85-45a3-806c-de51221e41ca",
+      "name": "Search records",
+      "credentials": {
+        "airtableTokenApi": {
+          "id": "kGXtzpZbtnMD2Ur5",
+          "name": "Airtable Personal Access Token account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "toRecipients": "durgap562@gmail.com",
+        "subject": "finance report",
+        "bodyContent": "=<table style=\"border-collapse: collapse; width: 100%;\"><thead><tr style=\"background-color: #f2f2f2;\">{{ (() => { const keys = new Set(); $input.all().forEach(i => Object.keys(i.json).forEach(k => keys.add(k))); return Array.from(keys).map(k => `<th style=\"border:1px solid #ddd;padding:8px;\">${k}</th>`).join(''); })() }}</tr></thead><tbody>{{ $input.all().map(i => `<tr>${Array.from(new Set(Object.keys(i.json))).map(k => `<td style=\"border:1px solid #ddd;padding:8px;\">${i.json[k] || ''}</td>`).join('')}</tr>`).join('') }}</tbody></table>\n",
+        "additionalFields": {
+          "bodyContentType": "html"
+        }
+      },
+      "type": "n8n-nodes-base.microsoftOutlook",
+      "typeVersion": 2,
+      "position": [
+        4368,
+        1280
+      ],
+      "id": "d0f49ca3-fb7e-4607-b130-b85e68eebe7a",
+      "name": "Send a message",
+      "webhookId": "e37f07a5-2ce0-4327-9912-081f8b0a25b5",
+      "credentials": {
+        "microsoftOutlookOAuth2Api": {
+          "id": "uIyS46jmloLteVRR",
+          "name": "Microsoft Outlook account 3"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Summarize all records in the below JSON and give a 100 word summary:\n\n{{ $input.all().map((i,idx) => `Record ${idx+1}:\\n${JSON.stringify(i.json, null, 2)}`).join('\\n\\n---\\n\\n') }}\n\n",
+        "hasOutputParser": true,
+        "options": {
+          "systemMessage": "You are a helpful assistant that Summarize the entire table data with insights."
+        }
+      },
+      "id": "9a5e16a0-5b16-4806-94b1-cc991c51fd6a",
+      "name": "AI Agent - Save to Airtable",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        3872,
+        1312
+      ]
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-4o-mini"
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "id": "ac37ef16-f285-43f6-a1e2-f2074b148c68",
+      "name": "OpenAI Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        3904,
+        1632
+      ],
+      "credentials": {
+        "openAiApi": {
+          "id": "xIVhRgtOvVVsViue",
+          "name": "OpenAi account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "aggregate": "aggregateAllItemData",
+        "destinationFieldName": "dp_output",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.aggregate",
+      "typeVersion": 1,
+      "position": [
+        3648,
+        1296
+      ],
+      "id": "2ca51fd1-3fa3-4378-a819-62ef53e9c00a",
+      "name": "Aggregate"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "Search records",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Search records": {
+      "main": [
+        [
+          {
+            "node": "Aggregate",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent - Save to Airtable",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent - Save to Airtable": {
+      "main": [
+        [
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Aggregate": {
+      "main": [
+        [
+          {
+            "node": "AI Agent - Save to Airtable",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "availableInMCP": false
+  },
+  "versionId": "1789b891-42fc-40e5-ba2c-a4f3958dda84",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "9ce808ce57735e64b9c53167694ec3fec4381f242e26e01679a56cadb4bc9ba5"
+  },
+  "id": "dgwsiP08Yg5rZUMgBODpi",
+  "tags": []
+}
